@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b131e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>قدرة لتأجير السيارات - Kadra</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -89,6 +88,7 @@
       padding: 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
       cursor: pointer; transition: transform 0.15s;
     }
+    .car-card:active { transform: scale(0.98); }
     .car-info { display: flex; align-items: center; gap: 12px; }
     .car-thumb {
       width: 56px; height: 56px; border-radius: 14px; background: var(--bg-input);
@@ -176,6 +176,16 @@
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; margin-bottom: 10px;
     }
+    .rental-actions {
+      display: flex; gap: 14px; align-items: center; margin-top: 10px; font-size: 12px; font-weight: 700;
+    }
+    .action-del { color: var(--red-text); cursor: pointer; }
+    .action-edit { color: var(--primary); cursor: pointer; }
+
+    .month-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
     .sync-badge {
       font-size: 11px; padding: 5px 10px; border-radius: 12px; background: var(--blue-bg);
       color: var(--primary); border: 1px solid var(--blue-border); cursor: pointer;
@@ -185,12 +195,11 @@
 </head>
 <body>
 
-  <!-- شاشة إدخال الرمز -->
   <div id="pin-screen">
     <div style="font-size:42px; margin-bottom:10px;">🚘</div>
     <h2 style="font-weight:800;">قدرة لتأجير السيارات</h2>
     <p style="color:var(--text-muted); font-size:13px; margin-top:4px; text-align:center;">
-      أدخل أي رمز من 4 أرقام — نفس الرمز على أي جهاز يفتح نفس الحساب تلقائياً
+      أدخل أي رمز من 4 أرقام — نفس الرمز على أي جهاز يفتح نفس الحساب
     </p>
     <div class="pin-dots" id="pin-dots">
       <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
@@ -211,18 +220,17 @@
     </div>
   </div>
 
-  <!-- التبويب الرئيسي: السيارات -->
   <div id="tab-cars" class="container">
     <div class="header">
       <div class="brand">
         <div class="brand-icon">🚘</div>
         <div>
           <h1>قدرة لتأجير السيارات</h1>
-          <p id="sync-status-text">جاري المزامنة...</p>
+          <p id="sync-status-text">جاهز للعمل</p>
         </div>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
-        <div class="sync-badge" onclick="manualRefresh()" title="تحديث من الجهاز الآخر">🔄</div>
+        <div class="sync-badge" onclick="manualRefresh()" title="تحديث">🔄</div>
         <div class="sync-badge" id="account-badge" onclick="switchAccount()">رمز: ----</div>
       </div>
     </div>
@@ -261,14 +269,16 @@
     </div>
 
     <div id="cars-list"></div>
-    <button class="fab" onclick="openModal('modal-add-car')">+ إضافة سيارة</button>
+    <button class="fab" onclick="openAddCarModal()">+ إضافة سيارة</button>
   </div>
 
-  <!-- تفاصيل السيارة -->
   <div id="tab-car-detail" class="container hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <button class="chip" onclick="switchTab('cars')">→ السيارات</button>
-      <button class="chip" style="color:var(--red-text); border-color:var(--red-border);" onclick="deleteCurrentCar()">🗑 حذف</button>
+      <div style="display:flex; gap:8px;">
+        <button class="chip" style="color:var(--primary); border-color:var(--blue-border);" onclick="openEditCarModal()">✎ تعديل</button>
+        <button class="chip" style="color:var(--red-text); border-color:var(--red-border);" onclick="deleteCurrentCar()">🗑 حذف</button>
+      </div>
     </div>
 
     <div class="car-card" style="cursor:default;">
@@ -277,6 +287,7 @@
         <div>
           <div class="car-title" id="det-car-name"></div>
           <div class="car-meta" id="det-car-meta"></div>
+          <div class="car-meta" id="det-car-notes"></div>
         </div>
       </div>
       <div id="det-car-badge"></div>
@@ -309,45 +320,101 @@
     </div>
   </div>
 
-  <!-- الأرباح -->
   <div id="tab-profits" class="container hidden">
-    <h2 style="font-weight:800; margin-bottom:14px;">الأرباح الإجمالية</h2>
-    <div class="grid-3">
-      <div class="finance-card f-income"><div class="f-title">الدخل</div><div class="f-val" id="tot-inc-usd">$0</div><div class="f-sub" id="tot-inc-syp">0 ل.س</div></div>
-      <div class="finance-card f-expense"><div class="f-title">المصاريف</div><div class="f-val" id="tot-exp-usd">$0</div><div class="f-sub" id="tot-exp-syp">0 ل.س</div></div>
-      <div class="finance-card f-profit"><div class="f-title">صافي الربح</div><div class="f-val" id="tot-net-usd">$0</div><div class="f-sub" id="tot-net-syp">0 ل.س</div></div>
+    <h2 style="font-weight:800; margin-bottom:4px;">الأرباح</h2>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">الدخل يُحسب بشهر بداية الإيجار والمصاريف بتاريخها</p>
+
+    <div class="grid-2" style="margin-bottom:14px;">
+      <select class="form-control" id="profit-year" onchange="renderProfitsTab()">
+        <option value="2026" selected>2026</option>
+        <option value="2025">2025</option>
+        <option value="2027">2027</option>
+      </select>
+      <select class="form-control" id="profit-car" onchange="renderProfitsTab()">
+        <option value="all">كل السيارات</option>
+      </select>
     </div>
+
+    <div style="font-weight:700; font-size:14px; margin-bottom:10px;">مجموع سنة <span id="profit-year-label">2026</span></div>
+
+    <div class="grid-3">
+      <div class="finance-card f-income"><div class="f-title">الدخل</div><div class="f-val" id="tot-inc-curr">$0</div></div>
+      <div class="finance-card f-expense"><div class="f-title">المصاريف</div><div class="f-val" id="tot-exp-curr">$0</div></div>
+      <div class="finance-card f-profit"><div class="f-title">صافي الربح</div><div class="f-val" id="tot-net-curr">$0</div></div>
+    </div>
+
+    <div class="curr-toggle" style="margin-bottom:14px;">
+      <div class="curr-opt active" id="p-curr-usd" onclick="setProfitCurrency('USD')">دولار $</div>
+      <div class="curr-opt" id="p-curr-syp" onclick="setProfitCurrency('SYP')">ل.س</div>
+    </div>
+
+    <div id="months-list"></div>
   </div>
 
-  <!-- الإعدادات -->
   <div id="tab-settings" class="container hidden">
     <h2 style="font-weight:800; margin-bottom:16px;">الإعدادات</h2>
+
     <div class="record-card">
       <h3 style="font-size:15px; margin-bottom:6px;">🔐 الرمز الحالي: <span id="settings-pin-display" style="color:var(--primary);">----</span></h3>
       <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
-        أي جهاز تدخل عليه نفس هذا الرمز ستظهر له نفس السيارات والحسابات تلقائياً.
+        جميع سياراتك وإيجاراتك مرتبطة بهذا الرمز.
       </p>
       <button class="btn btn-secondary" onclick="switchAccount()">تبديل الرمز / الدخول برمز آخر</button>
     </div>
-  </div>
 
-  <!-- نافذة إضافة سيارة -->
-  <div class="modal" id="modal-add-car">
-    <div class="modal-content">
-      <div class="modal-header"><h3>إضافة سيارة جديدة</h3><span style="cursor:pointer;" onclick="closeModal('modal-add-car')">✕</span></div>
-      <div class="form-group"><label class="form-label">اسم السيارة *</label><input type="text" class="form-control" id="car-name"></div>
-      <div class="grid-2">
-        <div class="form-group"><label class="form-label">اللوحة</label><input type="text" class="form-control" id="car-plate" placeholder="بدون لوحة"></div>
-        <div class="form-group"><label class="form-label">الموديل / اللون</label><input type="text" class="form-control" id="car-year" placeholder="2026 • أبيض"></div>
+    <div class="record-card">
+      <h3 style="font-size:15px; margin-bottom:6px;">🔄 تغيير رمز الحساب ونقل البيانات</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        إذا كان الرمز الحالي (مثلاً 1934) وتريد تغييره إلى رمز جديد (مثلاً 2842)، أدخل الرمز الجديد هنا وسيتم نقل كل السيارات والحسابات إليه:
+      </p>
+      <div class="form-group">
+        <label class="form-label">الرمز الجديد (4 أرقام)</label>
+        <input type="tel" maxlength="4" class="form-control" id="new-pin-input" placeholder="مثال: 2842" style="text-align:center; font-size:18px; letter-spacing:6px; font-weight:800;">
       </div>
-      <button class="btn btn-primary" onclick="addCar()">حفظ السيارة</button>
+      <button class="btn btn-primary" onclick="changeAccountPin()">تغيير الرمز ونقل السيارات</button>
     </div>
   </div>
 
-  <!-- نافذة تأجير السيارة -->
+  <!-- نافذة إضافة / تعديل سيارة -->
+  <div class="modal" id="modal-add-car">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="car-modal-title">إضافة سيارة</h3>
+        <span style="cursor:pointer; font-size:20px;" onclick="closeModal('modal-add-car')">✕</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم السيارة *</label>
+        <input type="text" class="form-control" id="car-name" placeholder="مثلاً: كيا سيراتو / النترا">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">اللون</label>
+          <input type="text" class="form-control" id="car-color" placeholder="أبيض">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الموديل</label>
+          <input type="text" class="form-control" id="car-model" placeholder="2024">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">رقم اللوحة</label>
+        <input type="text" class="form-control" id="car-plate" placeholder="6575757">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظات</label>
+        <input type="text" class="form-control" id="car-notes" placeholder="أي تفاصيل إضافية...">
+      </div>
+      <button class="btn btn-primary" onclick="saveCarModal()">حفظ السيارة</button>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل إيجار -->
   <div class="modal" id="modal-rent">
     <div class="modal-content">
-      <div class="modal-header"><h3>تأجير السيارة</h3><span style="cursor:pointer;" onclick="closeModal('modal-rent')">✕</span></div>
+      <div class="modal-header">
+        <h3 id="rent-modal-title">تأجير السيارة</h3>
+        <span style="cursor:pointer; font-size:20px;" onclick="closeModal('modal-rent')">✕</span>
+      </div>
       <div class="form-group"><label class="form-label">اسم المستأجر *</label><input type="text" class="form-control" id="rent-tenant"></div>
       <div class="grid-2">
         <div class="form-group"><label class="form-label">تاريخ الاستلام</label><input type="date" class="form-control" id="rent-start" onchange="calcDuration()"></div>
@@ -374,6 +441,11 @@
       </div>
 
       <div class="form-group">
+        <label class="form-label">تفاصيل جانبية</label>
+        <input type="text" class="form-control" id="rent-notes" placeholder="اكتب أي تفاصيل أو ملاحظات هنا...">
+      </div>
+
+      <div class="form-group">
         <label class="form-label">العملة</label>
         <div class="curr-toggle">
           <div class="curr-opt active" id="curr-usd" onclick="setRentCurrency('USD')">دولار $</div>
@@ -381,7 +453,7 @@
         </div>
       </div>
 
-      <button class="btn btn-primary" onclick="confirmRental()">تأكيد الإيجار</button>
+      <button class="btn btn-primary" onclick="confirmRental()">حفظ الإيجار</button>
     </div>
   </div>
 
@@ -414,14 +486,22 @@
     let enteredPin = '';
     let appData = { cars: [], updatedAt: 0 };
     let currentCarId = null;
+    let editingCarId = null;
+    let editingRentalId = null;
     let carFilter = 'all';
     let rentalFilter = 'all';
     let isOpenTime = false;
     let rentCurrency = 'USD';
     let expCurrency = 'USD';
-    const ordinalNames = ['الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+    let profitCurrency = 'USD';
 
-    window.onload = () => {
+    const ordinalNames = ['الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+    const monthNames = [
+      'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران',
+      'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'
+    ];
+
+    window.onload = function () {
       if (currentPin.length === 4) unlockWithPin(currentPin);
     };
 
@@ -453,6 +533,35 @@
       document.getElementById('pin-screen').style.display = 'flex';
     }
 
+    // تغيير رمز الحساب ونقل البيانات إليه
+    async function changeAccountPin() {
+      const newPin = document.getElementById('new-pin-input').value.trim();
+      if (!/^\d{4}$/.test(newPin)) {
+        return alert('يرجى إدخال رمز جديد مكون من 4 أرقام فقط');
+      }
+      if (newPin === currentPin) {
+        return alert('هذا هو الرمز الحالي بالفعل');
+      }
+      if (!confirm(`هل تريد تغيير الرمز من ${currentPin} إلى ${newPin} ونقل جميع السيارات والبيانات إليه؟`)) {
+        return;
+      }
+
+      const oldPin = currentPin;
+      appData.updatedAt = Date.now();
+      localStorage.setItem('kadra_data_' + newPin, JSON.stringify(appData));
+      localStorage.removeItem('kadra_data_' + oldPin);
+
+      currentPin = newPin;
+      localStorage.setItem('kadra_active_pin', newPin);
+      document.getElementById('account-badge').innerText = 'رمز: ' + newPin;
+      document.getElementById('settings-pin-display').innerText = newPin;
+      document.getElementById('new-pin-input').value = '';
+
+      await syncToCloud();
+      renderAll();
+      alert(`تم تغيير الرمز بنجاح إلى ${newPin} ونقل جميع البيانات!`);
+    }
+
     async function loadAccountData() {
       document.getElementById('sync-status-text').innerText = 'جاري جلب البيانات...';
       const localRaw = localStorage.getItem('kadra_data_' + currentPin);
@@ -481,9 +590,7 @@
       }
     }
 
-    async function manualRefresh() {
-      await loadAccountData();
-    }
+    async function manualRefresh() { await loadAccountData(); }
 
     async function saveData() {
       appData.updatedAt = Date.now();
@@ -520,21 +627,57 @@
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-    function addCar() {
+    function openAddCarModal() {
+      editingCarId = null;
+      document.getElementById('car-modal-title').innerText = 'إضافة سيارة';
+      document.getElementById('car-name').value = '';
+      document.getElementById('car-color').value = '';
+      document.getElementById('car-model').value = '';
+      document.getElementById('car-plate').value = '';
+      document.getElementById('car-notes').value = '';
+      openModal('modal-add-car');
+    }
+
+    function openEditCarModal() {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      if (!car) return;
+      editingCarId = car.id;
+      document.getElementById('car-modal-title').innerText = 'تعديل السيارة';
+      document.getElementById('car-name').value = car.name || '';
+      document.getElementById('car-color').value = car.color || '';
+      document.getElementById('car-model').value = car.model || '';
+      document.getElementById('car-plate').value = car.plate === 'بدون لوحة' ? '' : (car.plate || '');
+      document.getElementById('car-notes').value = car.notes || '';
+      openModal('modal-add-car');
+    }
+
+    function saveCarModal() {
       const name = document.getElementById('car-name').value.trim();
       if (!name) return alert('أدخل اسم السيارة');
-      appData.cars.push({
-        id: Date.now().toString(),
-        name,
-        plate: document.getElementById('car-plate').value.trim() || 'بدون لوحة',
-        year: document.getElementById('car-year').value.trim() || '2026',
-        status: 'avail',
-        rentals: [],
-        expenses: []
-      });
-      document.getElementById('car-name').value = '';
-      document.getElementById('car-plate').value = '';
-      document.getElementById('car-year').value = '';
+      const color = document.getElementById('car-color').value.trim() || 'أبيض';
+      const model = document.getElementById('car-model').value.trim() || '2024';
+      const plate = document.getElementById('car-plate').value.trim() || 'بدون لوحة';
+      const notes = document.getElementById('car-notes').value.trim();
+
+      if (editingCarId) {
+        const car = appData.cars.find(c => c.id === editingCarId);
+        if (car) {
+          car.name = name;
+          car.color = color;
+          car.model = model;
+          car.plate = plate;
+          car.notes = notes;
+        }
+      } else {
+        appData.cars.push({
+          id: Date.now().toString(),
+          name, color, model, plate, notes,
+          status: 'avail',
+          rentals: [],
+          expenses: []
+        });
+      }
+
       closeModal('modal-add-car');
       saveData();
     }
@@ -566,8 +709,22 @@
       saveData();
     }
 
+    function buildPaymentInputs(paymentsArray) {
+      const firstInp = document.querySelector('.payment-input');
+      const extraCont = document.getElementById('extra-payments-container');
+      extraCont.innerHTML = '';
+
+      const list = (Array.isArray(paymentsArray) && paymentsArray.length > 0) ? paymentsArray : [''];
+      firstInp.value = list[0] || '';
+      for (let i = 1; i < list.length; i++) {
+        addPaymentField(list[i]);
+      }
+    }
+
     function openRentModal() {
+      editingRentalId = null;
       const today = new Date().toISOString().split('T')[0];
+      document.getElementById('rent-modal-title').innerText = 'تأجير السيارة';
       document.getElementById('rent-tenant').value = '';
       document.getElementById('rent-start').value = today;
       document.getElementById('rent-end').value = today;
@@ -575,10 +732,48 @@
       isOpenTime = false;
       document.getElementById('btn-open-time').classList.remove('active');
       document.getElementById('duration-text').innerText = 'مدة الإيجار: 1 يوم';
-      document.querySelector('.payment-input').value = '';
-      document.getElementById('extra-payments-container').innerHTML = '';
+      buildPaymentInputs([]);
       document.getElementById('rent-total').value = '';
+      document.getElementById('rent-notes').value = '';
+      setRentCurrency('USD');
       openModal('modal-rent');
+    }
+
+    function openEditRentalModal(rentalId) {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      if (!car) return;
+      const r = car.rentals.find(item => item.id === rentalId);
+      if (!r) return;
+
+      editingRentalId = r.id;
+      document.getElementById('rent-modal-title').innerText = 'تعديل الإيجار والدفعات';
+      document.getElementById('rent-tenant').value = r.tenant || '';
+      document.getElementById('rent-start').value = r.startDate || '';
+      document.getElementById('rent-end').value = r.endDate || r.startDate || '';
+
+      isOpenTime = !!r.isOpenTime;
+      document.getElementById('btn-open-time').classList.toggle('active', isOpenTime);
+      document.getElementById('rent-end').disabled = isOpenTime;
+      if (isOpenTime) {
+        document.getElementById('duration-text').innerText = 'مدة الإيجار: وقت مفتوح';
+      } else {
+        calcDuration();
+      }
+
+      const paymentsList = (Array.isArray(r.payments) && r.payments.length > 0) ? r.payments : (r.total ? [r.total] : []);
+      buildPaymentInputs(paymentsList);
+      document.getElementById('rent-total').value = r.total || '';
+      document.getElementById('rent-notes').value = r.notes || '';
+      setRentCurrency(r.currency || 'USD');
+      openModal('modal-rent');
+    }
+
+    function deleteRental(rentalId) {
+      if (!confirm('حذف هذا الإيجار؟')) return;
+      const car = appData.cars.find(c => c.id === currentCarId);
+      if (!car) return;
+      car.rentals = car.rentals.filter(item => item.id !== rentalId);
+      saveData();
     }
 
     function toggleOpenTime() {
@@ -598,7 +793,7 @@
       document.getElementById('duration-text').innerText = `مدة الإيجار: ${diff} يوم`;
     }
 
-    function addPaymentField() {
+    function addPaymentField(prefillValue = '') {
       const container = document.getElementById('extra-payments-container');
       const labelName = ordinalNames[container.children.length] || `رقم ${container.children.length + 2}`;
       const wrapper = document.createElement('div');
@@ -607,7 +802,7 @@
       wrapper.innerHTML = `
         <label class="form-label">دفعة ${labelName}</label>
         <div class="payment-row">
-          <input type="number" class="form-control payment-input" placeholder="0" oninput="sumPayments()">
+          <input type="number" class="form-control payment-input" placeholder="0" value="${prefillValue}" oninput="sumPayments()">
           <button type="button" class="btn-minus" onclick="this.closest('.form-group').remove(); sumPayments();">−</button>
         </div>
       `;
@@ -638,17 +833,26 @@
         if (v > 0) payments.push(v);
       });
 
-      car.rentals.unshift({
-        id: Date.now().toString(),
+      const rentalObj = {
+        id: editingRentalId || Date.now().toString(),
         tenant,
         startDate: document.getElementById('rent-start').value,
         endDate: isOpenTime ? '' : document.getElementById('rent-end').value,
         isOpenTime,
         payments,
         total,
+        notes: document.getElementById('rent-notes').value.trim(),
         currency: rentCurrency
-      });
-      car.status = 'rented';
+      };
+
+      if (editingRentalId) {
+        const idx = car.rentals.findIndex(item => item.id === editingRentalId);
+        if (idx !== -1) car.rentals[idx] = rentalObj;
+      } else {
+        car.rentals.unshift(rentalObj);
+        car.status = 'rented';
+      }
+
       closeModal('modal-rent');
       saveData();
     }
@@ -685,7 +889,27 @@
       saveData();
     }
 
-    function renderAll() { renderCars(); if (currentCarId) renderCarDetail(); renderTotals(); }
+    function setProfitCurrency(c) {
+      profitCurrency = c;
+      document.getElementById('p-curr-usd').classList.toggle('active', c === 'USD');
+      document.getElementById('p-curr-syp').classList.toggle('active', c === 'SYP');
+      renderProfitsTab();
+    }
+
+    function formatCarMeta(car) {
+      const parts = [];
+      if (car.plate) parts.push(car.plate);
+      if (car.model) parts.push(car.model);
+      if (car.color) parts.push(car.color);
+      return parts.join(' • ');
+    }
+
+    function renderAll() {
+      renderCars();
+      if (currentCarId) renderCarDetail();
+      renderTotals();
+      renderProfitsTab();
+    }
 
     function renderCars() {
       const q = document.getElementById('car-search').value.toLowerCase();
@@ -696,7 +920,7 @@
       document.getElementById('stat-avail').innerText = appData.cars.filter(c => c.status === 'avail').length;
 
       appData.cars
-        .filter(c => (c.name.toLowerCase().includes(q) || c.plate.toLowerCase().includes(q)) && (carFilter === 'all' || c.status === carFilter))
+        .filter(c => (c.name.toLowerCase().includes(q) || (c.plate || '').toLowerCase().includes(q)) && (carFilter === 'all' || c.status === carFilter))
         .forEach(car => {
           const badge = car.status === 'rented' ? `<span class="badge badge-rented">● مؤجرة</span>`
             : car.status === 'maint' ? `<span class="badge badge-maint">● صيانة</span>`
@@ -704,7 +928,7 @@
           const openTag = (car.status === 'rented' && car.rentals.some(r => r.isOpenTime)) ? `<span class="badge badge-open">⏳ وقت مفتوح</span>` : '';
           list.innerHTML += `
             <div class="car-card" onclick="openCarDetail('${car.id}')">
-              <div class="car-info"><div class="car-thumb">🚘</div><div><div class="car-title">${car.name}</div><div class="car-meta">${car.plate} • ${car.year}</div></div></div>
+              <div class="car-info"><div class="car-thumb">🚘</div><div><div class="car-title">${car.name}</div><div class="car-meta">${formatCarMeta(car)}</div></div></div>
               <div>${badge}${openTag}</div>
             </div>`;
         });
@@ -714,7 +938,8 @@
       const car = appData.cars.find(c => c.id === currentCarId);
       if (!car) return;
       document.getElementById('det-car-name').innerText = car.name;
-      document.getElementById('det-car-meta').innerText = `${car.plate} • ${car.year}`;
+      document.getElementById('det-car-meta').innerText = formatCarMeta(car);
+      document.getElementById('det-car-notes').innerText = car.notes ? `ملاحظات: ${car.notes}` : '';
       document.getElementById('det-car-badge').innerHTML = car.status === 'rented' ? `<span class="badge badge-rented">● مؤجرة</span>`
         : car.status === 'maint' ? `<span class="badge badge-maint">● صيانة</span>` : `<span class="badge badge-avail">● متاحة</span>`;
       document.getElementById('cnt-rentals').innerText = car.rentals.length;
@@ -726,8 +951,22 @@
       list.forEach(r => {
         const sym = r.currency === 'USD' ? '$' : 'ل.س ';
         const timeTxt = r.isOpenTime ? `<span class="badge badge-open">⏳ وقت مفتوح (${r.startDate})</span>` : `<span style="font-size:12px; color:var(--text-muted);">${r.startDate} ← ${r.endDate}</span>`;
-        const payTxt = (r.payments && r.payments.length > 1) ? `<div style="font-size:11px; color:var(--text-muted);">الدفعات: ${r.payments.join(' + ')}</div>` : '';
-        rList.innerHTML += `<div class="record-card"><div style="display:flex; justify-content:space-between;"><strong>${r.tenant}</strong><strong style="color:var(--green-text); direction:ltr;">${sym}${r.total}</strong></div><div>${timeTxt}</div>${payTxt}</div>`;
+        const payTxt = (r.payments && r.payments.length > 0) ? `<div style="font-size:11px; color:var(--text-muted); margin-top:3px;">الدفعات: ${r.payments.join(' + ')}</div>` : '';
+        const notesTxt = r.notes ? `<div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${r.notes}</div>` : '';
+        rList.innerHTML += `
+          <div class="record-card">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${r.tenant}</strong>
+              <strong style="color:var(--green-text); direction:ltr;">${sym}${r.total}</strong>
+            </div>
+            <div>${timeTxt}</div>
+            ${payTxt}
+            ${notesTxt}
+            <div class="rental-actions">
+              <span class="action-del" onclick="deleteRental('${r.id}')">حذف</span>
+              <span class="action-edit" onclick="openEditRentalModal('${r.id}')">تعديل</span>
+            </div>
+          </div>`;
       });
 
       const eList = document.getElementById('expenses-list');
@@ -744,13 +983,76 @@
         car.rentals.forEach(r => r.currency === 'USD' ? incUsd += r.total : incSyp += r.total);
         car.expenses.forEach(e => e.currency === 'USD' ? expUsd += e.amount : expSyp += e.amount);
       });
-      ['home', 'tot'].forEach(p => {
-        document.getElementById(p + '-inc-usd').innerText = '$' + incUsd;
-        document.getElementById(p + '-inc-syp').innerText = incSyp + ' ل.س';
-        document.getElementById(p + '-exp-usd').innerText = '$' + expUsd;
-        document.getElementById(p + '-exp-syp').innerText = expSyp + ' ل.س';
-        document.getElementById(p + '-net-usd').innerText = '$' + (incUsd - expUsd);
-        document.getElementById(p + '-net-syp').innerText = (incSyp - expSyp) + ' ل.س';
+      document.getElementById('home-inc-usd').innerText = '$' + incUsd;
+      document.getElementById('home-inc-syp').innerText = incSyp + ' ل.س';
+      document.getElementById('home-exp-usd').innerText = '$' + expUsd;
+      document.getElementById('home-exp-syp').innerText = expSyp + ' ل.س';
+      document.getElementById('home-net-usd').innerText = '$' + (incUsd - expUsd);
+      document.getElementById('home-net-syp').innerText = (incSyp - expSyp) + ' ل.س';
+    }
+
+    function renderProfitsTab() {
+      const carSelect = document.getElementById('profit-car');
+      const selectedCar = carSelect.value || 'all';
+      carSelect.innerHTML = `<option value="all">كل السيارات</option>` + appData.cars.map(c => `<option value="${c.id}" ${c.id === selectedCar ? 'selected' : ''}>${c.name}</option>`).join('');
+
+      const year = document.getElementById('profit-year').value;
+      document.getElementById('profit-year-label').innerText = year;
+
+      const carsToCheck = selectedCar === 'all' ? appData.cars : appData.cars.filter(c => c.id === selectedCar);
+      const monthlyInc = Array(12).fill(0);
+      const monthlyExp = Array(12).fill(0);
+      let yearInc = 0, yearExp = 0;
+
+      carsToCheck.forEach(car => {
+        car.rentals.forEach(r => {
+          if (r.currency !== profitCurrency || !r.startDate) return;
+          const [y, m] = r.startDate.split('-');
+          if (y === year) {
+            const idx = parseInt(m, 10) - 1;
+            if (idx >= 0 && idx < 12) {
+              monthlyInc[idx] += r.total;
+              yearInc += r.total;
+            }
+          }
+        });
+        car.expenses.forEach(e => {
+          if (e.currency !== profitCurrency || !e.date) return;
+          const [y, m] = e.date.split('-');
+          if (y === year) {
+            const idx = parseInt(m, 10) - 1;
+            if (idx >= 0 && idx < 12) {
+              monthlyExp[idx] += e.amount;
+              yearExp += e.amount;
+            }
+          }
+        });
+      });
+
+      const sym = profitCurrency === 'USD' ? '$' : '';
+      const suffix = profitCurrency === 'SYP' ? ' ل.س' : '';
+      document.getElementById('tot-inc-curr').innerText = `${sym}${yearInc}${suffix}`;
+      document.getElementById('tot-exp-curr').innerText = `${sym}${yearExp}${suffix}`;
+      document.getElementById('tot-net-curr').innerText = `${sym}${yearInc - yearExp}${suffix}`;
+
+      const monthsList = document.getElementById('months-list');
+      monthsList.innerHTML = '';
+      monthNames.forEach((mName, idx) => {
+        const net = monthlyInc[idx] - monthlyExp[idx];
+        const hasActivity = monthlyInc[idx] > 0 || monthlyExp[idx] > 0;
+        const subText = hasActivity
+          ? `دخل: ${sym}${monthlyInc[idx]}${suffix} • مصاريف: ${sym}${monthlyExp[idx]}${suffix}`
+          : 'لا توجد حركة';
+
+        monthsList.innerHTML += `
+          <div class="month-card">
+            <div>
+              <div style="font-weight:700; font-size:15px;">${mName}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${subText}</div>
+            </div>
+            <div style="font-weight:800; font-size:15px; direction:ltr; color:${net >= 0 ? 'var(--primary)' : 'var(--red-text)'};">${sym}${net}${suffix}</div>
+          </div>
+        `;
       });
     }
   </script>
