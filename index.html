@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b131e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>قدرة لتأجير السيارات - Kadra</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b131e;
+      --bg-card: #131d2b;
+      --bg-input: #192536;
+      --border: #223247;
+      --primary: #1890d5;
+      --text-main: #f1f5f9;
+      --text-muted: #8b9bb4;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-border: rgba(16, 185, 129, 0.35);
+      --green-text: #10b981;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --red-border: rgba(239, 68, 68, 0.35);
+      --red-text: #ef4444;
+      --blue-bg: rgba(24, 144, 213, 0.12);
+      --blue-border: rgba(24, 144, 213, 0.35);
+      --amber-text: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-main); color: var(--text-main); padding-bottom: 85px; min-height: 100vh; }
+
+    #pin-screen {
+      position: fixed; inset: 0; background: var(--bg-main); z-index: 9000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-dots { display: flex; gap: 15px; margin: 20px 0; }
+    .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--primary); transition: 0.2s; }
+    .pin-dot.filled { background: var(--primary); }
+    .pin-pad { display: grid; grid-template-columns: repeat(3, 75px); gap: 15px; }
+    .pin-btn {
+      height: 75px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-main); font-size: 24px; font-weight: 700; cursor: pointer;
+    }
+    .pin-btn:active { background: var(--primary); }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 18px 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 46px; height: 46px; background: #132235; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 22px;
+    }
+    .brand h1 { font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .brand p { font-size: 12px; color: var(--text-muted); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 10px; text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 800; margin-bottom: 2px; }
+    .stat-label { font-size: 12px; color: var(--text-muted); }
+
+    .finance-card { border-radius: 16px; padding: 12px 10px; text-align: right; border: 1px solid; }
+    .f-income { background: var(--green-bg); border-color: var(--green-border); }
+    .f-income .f-val { color: var(--green-text); }
+    .f-expense { background: var(--red-bg); border-color: var(--red-border); }
+    .f-expense .f-val { color: var(--red-text); }
+    .f-profit { background: var(--blue-bg); border-color: var(--blue-border); }
+    .f-profit .f-val { color: var(--primary); }
+    .f-title { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .f-val { font-size: 16px; font-weight: 800; direction: ltr; text-align: right; }
+    .f-sub { font-size: 11px; color: var(--text-muted); direction: ltr; text-align: right; }
+
+    .search-box {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 16px; color: var(--text-main); font-size: 14px; margin-bottom: 14px; outline: none;
+    }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px; }
+    .chip {
+      padding: 7px 16px; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .car-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .car-info { display: flex; align-items: center; gap: 12px; }
+    .car-thumb {
+      width: 56px; height: 56px; border-radius: 14px; background: var(--bg-input);
+      display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
+    }
+    .car-title { font-size: 16px; font-weight: 700; }
+    .car-meta { font-size: 12px; color: var(--text-muted); margin: 2px 0; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .badge-avail { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+    .badge-rented { background: var(--blue-bg); color: var(--primary); border: 1px solid var(--blue-border); }
+    .badge-maint { background: rgba(245, 158, 11, 0.15); color: var(--amber-text); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-open { background: rgba(245, 158, 11, 0.15); color: var(--amber-text); border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .fab {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; border: none; border-radius: 30px;
+      padding: 13px 28px; font-size: 15px; font-weight: 700; box-shadow: 0 8px 25px rgba(24, 144, 213, 0.4);
+      cursor: pointer; z-index: 100; display: flex; align-items: center; gap: 8px;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
+      background: #0e1724; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; align-items: center; z-index: 200;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; flex: 1;
+    }
+    .nav-item.active { color: var(--primary); }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(5, 10, 18, 0.85); z-index: 500;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--bg-card); width: 100%; max-width: 520px; max-height: 92vh;
+      border-radius: 24px 24px 0 0; padding: 20px; overflow-y: auto; border-top: 1px solid var(--border);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .form-control {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; color: var(--text-main); font-size: 14px; outline: none;
+    }
+    .form-control:disabled { opacity: 0.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      width: 100%; padding: 13px; border-radius: 14px; border: none; font-size: 15px;
+      font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-success { background: var(--green-text); color: #fff; }
+
+    .duration-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--bg-input); padding: 10px 14px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .open-time-btn {
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); cursor: pointer;
+    }
+    .open-time-btn.active {
+      background: rgba(245, 158, 11, 0.18); color: var(--amber-text); border-color: var(--amber-text);
+    }
+    .payment-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .btn-plus {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--primary); color: #fff;
+      border: none; font-size: 22px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .btn-minus {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--red-bg); color: var(--red-text);
+      border: 1px solid var(--red-border); font-size: 18px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+
+    .curr-toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-input); border-radius: 12px; padding: 4px; border: 1px solid var(--border); }
+    .curr-opt { text-align: center; padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--text-muted); }
+    .curr-opt.active { background: var(--primary); color: #fff; }
+
+    .record-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .sync-badge {
+      font-size: 11px; padding: 5px 10px; border-radius: 12px; background: var(--blue-bg);
+      color: var(--primary); border: 1px solid var(--blue-border); cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة إدخال الرمز -->
+  <div id="pin-screen">
+    <div style="font-size:42px; margin-bottom:10px;">🚘</div>
+    <h2 style="font-weight:800;">قدرة لتأجير السيارات</h2>
+    <p style="color:var(--text-muted); font-size:13px; margin-top:4px; text-align:center;">
+      أدخل أي رمز من 4 أرقام — نفس الرمز على أي جهاز يفتح نفس الحساب تلقائياً
+    </p>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="pressPin('1')">1</button>
+      <button class="pin-btn" onclick="pressPin('2')">2</button>
+      <button class="pin-btn" onclick="pressPin('3')">3</button>
+      <button class="pin-btn" onclick="pressPin('4')">4</button>
+      <button class="pin-btn" onclick="pressPin('5')">5</button>
+      <button class="pin-btn" onclick="pressPin('6')">6</button>
+      <button class="pin-btn" onclick="pressPin('7')">7</button>
+      <button class="pin-btn" onclick="pressPin('8')">8</button>
+      <button class="pin-btn" onclick="pressPin('9')">9</button>
+      <button class="pin-btn" style="font-size:14px;" onclick="clearPin()">مسح</button>
+      <button class="pin-btn" onclick="pressPin('0')">0</button>
+      <button class="pin-btn" style="font-size:14px;" onclick="backspacePin()">⌫</button>
+    </div>
+  </div>
+
+  <!-- التبويب الرئيسي: السيارات -->
+  <div id="tab-cars" class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">🚘</div>
+        <div>
+          <h1>قدرة لتأجير السيارات</h1>
+          <p id="sync-status-text">جاري المزامنة...</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="sync-badge" onclick="manualRefresh()" title="تحديث من الجهاز الآخر">🔄</div>
+        <div class="sync-badge" id="account-badge" onclick="switchAccount()">رمز: ----</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">السيارات</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--primary)" id="stat-rented">0</div><div class="stat-label">مؤجرة</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--green-text)" id="stat-avail">0</div><div class="stat-label">متاحة</div></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="finance-card f-income">
+        <div class="f-title">الدخل</div>
+        <div class="f-val" id="home-inc-usd">$0</div>
+        <div class="f-sub" id="home-inc-syp">0 ل.س</div>
+      </div>
+      <div class="finance-card f-expense">
+        <div class="f-title">المصاريف</div>
+        <div class="f-val" id="home-exp-usd">$0</div>
+        <div class="f-sub" id="home-exp-syp">0 ل.س</div>
+      </div>
+      <div class="finance-card f-profit">
+        <div class="f-title">صافي الربح</div>
+        <div class="f-val" id="home-net-usd">$0</div>
+        <div class="f-sub" id="home-net-syp">0 ل.س</div>
+      </div>
+    </div>
+
+    <input type="text" class="search-box" id="car-search" placeholder="🔍 ابحث باسم السيارة أو اللوحة..." oninput="renderCars()" />
+
+    <div class="chips">
+      <div class="chip active" onclick="setCarFilter('all', this)">الكل</div>
+      <div class="chip" onclick="setCarFilter('avail', this)">متاحة</div>
+      <div class="chip" onclick="setCarFilter('rented', this)">مؤجرة</div>
+      <div class="chip" onclick="setCarFilter('maint', this)">صيانة</div>
+    </div>
+
+    <div id="cars-list"></div>
+    <button class="fab" onclick="openModal('modal-add-car')">+ إضافة سيارة</button>
+  </div>
+
+  <!-- تفاصيل السيارة -->
+  <div id="tab-car-detail" class="container hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <button class="chip" onclick="switchTab('cars')">→ السيارات</button>
+      <button class="chip" style="color:var(--red-text); border-color:var(--red-border);" onclick="deleteCurrentCar()">🗑 حذف</button>
+    </div>
+
+    <div class="car-card" style="cursor:default;">
+      <div class="car-info">
+        <div class="car-thumb">🚘</div>
+        <div>
+          <div class="car-title" id="det-car-name"></div>
+          <div class="car-meta" id="det-car-meta"></div>
+        </div>
+      </div>
+      <div id="det-car-badge"></div>
+    </div>
+
+    <div class="record-card" style="text-align:center;">
+      <div class="grid-2">
+        <button class="btn btn-success" onclick="changeCarStatus('avail')">✓ استلام / متاحة</button>
+        <button class="btn btn-secondary" onclick="changeCarStatus('maint')">🔧 وضع صيانة</button>
+      </div>
+    </div>
+
+    <div class="curr-toggle" style="margin-bottom:12px;">
+      <div class="curr-opt active" id="subtab-rentals-btn" onclick="switchDetailSubtab('rentals')">الإيجارات (<span id="cnt-rentals">0</span>)</div>
+      <div class="curr-opt" id="subtab-expenses-btn" onclick="switchDetailSubtab('expenses')">المصاريف (<span id="cnt-expenses">0</span>)</div>
+    </div>
+
+    <div id="detail-rentals-section">
+      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="openRentModal()">+ إضافة إيجار</button>
+      <div class="chips" style="margin-bottom:12px;">
+        <div class="chip active" id="rent-filter-all" onclick="setRentalFilter('all')">جميع الإيجارات</div>
+        <div class="chip" id="rent-filter-open" onclick="setRentalFilter('open')">⏳ غير محدد المدة (وقت مفتوح)</div>
+      </div>
+      <div id="rentals-list"></div>
+    </div>
+
+    <div id="detail-expenses-section" class="hidden">
+      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="openModal('modal-add-expense')">+ إضافة مصروف</button>
+      <div id="expenses-list"></div>
+    </div>
+  </div>
+
+  <!-- الأرباح -->
+  <div id="tab-profits" class="container hidden">
+    <h2 style="font-weight:800; margin-bottom:14px;">الأرباح الإجمالية</h2>
+    <div class="grid-3">
+      <div class="finance-card f-income"><div class="f-title">الدخل</div><div class="f-val" id="tot-inc-usd">$0</div><div class="f-sub" id="tot-inc-syp">0 ل.س</div></div>
+      <div class="finance-card f-expense"><div class="f-title">المصاريف</div><div class="f-val" id="tot-exp-usd">$0</div><div class="f-sub" id="tot-exp-syp">0 ل.س</div></div>
+      <div class="finance-card f-profit"><div class="f-title">صافي الربح</div><div class="f-val" id="tot-net-usd">$0</div><div class="f-sub" id="tot-net-syp">0 ل.س</div></div>
+    </div>
+  </div>
+
+  <!-- الإعدادات -->
+  <div id="tab-settings" class="container hidden">
+    <h2 style="font-weight:800; margin-bottom:16px;">الإعدادات</h2>
+    <div class="record-card">
+      <h3 style="font-size:15px; margin-bottom:6px;">🔐 الرمز الحالي: <span id="settings-pin-display" style="color:var(--primary);">----</span></h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        أي جهاز تدخل عليه نفس هذا الرمز ستظهر له نفس السيارات والحسابات تلقائياً.
+      </p>
+      <button class="btn btn-secondary" onclick="switchAccount()">تبديل الرمز / الدخول برمز آخر</button>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة سيارة -->
+  <div class="modal" id="modal-add-car">
+    <div class="modal-content">
+      <div class="modal-header"><h3>إضافة سيارة جديدة</h3><span style="cursor:pointer;" onclick="closeModal('modal-add-car')">✕</span></div>
+      <div class="form-group"><label class="form-label">اسم السيارة *</label><input type="text" class="form-control" id="car-name"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">اللوحة</label><input type="text" class="form-control" id="car-plate" placeholder="بدون لوحة"></div>
+        <div class="form-group"><label class="form-label">الموديل / اللون</label><input type="text" class="form-control" id="car-year" placeholder="2026 • أبيض"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addCar()">حفظ السيارة</button>
+    </div>
+  </div>
+
+  <!-- نافذة تأجير السيارة -->
+  <div class="modal" id="modal-rent">
+    <div class="modal-content">
+      <div class="modal-header"><h3>تأجير السيارة</h3><span style="cursor:pointer;" onclick="closeModal('modal-rent')">✕</span></div>
+      <div class="form-group"><label class="form-label">اسم المستأجر *</label><input type="text" class="form-control" id="rent-tenant"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">تاريخ الاستلام</label><input type="date" class="form-control" id="rent-start" onchange="calcDuration()"></div>
+        <div class="form-group"><label class="form-label">تاريخ التسليم</label><input type="date" class="form-control" id="rent-end" onchange="calcDuration()"></div>
+      </div>
+
+      <div class="duration-row">
+        <span id="duration-text" style="color:var(--primary); font-size:13px; font-weight:700;">مدة الإيجار: 1 يوم</span>
+        <button type="button" class="open-time-btn" id="btn-open-time" onclick="toggleOpenTime()">⏳ تحديد لاحقاً (وقت مفتوح)</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">الدفعة الأولى</label>
+        <div class="payment-row">
+          <input type="number" class="form-control payment-input" placeholder="0" oninput="sumPayments()">
+          <button type="button" class="btn-plus" onclick="addPaymentField()">+</button>
+        </div>
+        <div id="extra-payments-container"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">السعر الإجمالي (مجموع الدفعات) *</label>
+        <input type="number" class="form-control" id="rent-total" placeholder="0">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">العملة</label>
+        <div class="curr-toggle">
+          <div class="curr-opt active" id="curr-usd" onclick="setRentCurrency('USD')">دولار $</div>
+          <div class="curr-opt" id="curr-syp" onclick="setRentCurrency('SYP')">ل.س</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="confirmRental()">تأكيد الإيجار</button>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة مصروف -->
+  <div class="modal" id="modal-add-expense">
+    <div class="modal-content">
+      <div class="modal-header"><h3>إضافة مصروف</h3><span style="cursor:pointer;" onclick="closeModal('modal-add-expense')">✕</span></div>
+      <div class="form-group"><label class="form-label">البيان *</label><input type="text" class="form-control" id="exp-title"></div>
+      <div class="form-group"><label class="form-label">المبلغ *</label><input type="number" class="form-control" id="exp-amount"></div>
+      <div class="form-group">
+        <label class="form-label">العملة</label>
+        <div class="curr-toggle">
+          <div class="curr-opt active" id="exp-curr-usd" onclick="setExpCurrency('USD')">دولار $</div>
+          <div class="curr-opt" id="exp-curr-syp" onclick="setExpCurrency('SYP')">ل.س</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addExpense()">حفظ المصروف</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-cars" onclick="switchTab('cars')"><span>🚘</span><span>السيارات</span></div>
+    <div class="nav-item" id="nav-profits" onclick="switchTab('profits')"><span>📊</span><span>الأرباح</span></div>
+    <div class="nav-item" id="nav-settings" onclick="switchTab('settings')"><span>⚙️</span><span>الإعدادات</span></div>
+  </div>
+
+  <script>
+    const CLOUD_BASE = 'https://kvdb.io/A5k9mP2xQvR8tN4wL7zB3c';
+    let currentPin = localStorage.getItem('kadra_active_pin') || '';
+    let enteredPin = '';
+    let appData = { cars: [], updatedAt: 0 };
+    let currentCarId = null;
+    let carFilter = 'all';
+    let rentalFilter = 'all';
+    let isOpenTime = false;
+    let rentCurrency = 'USD';
+    let expCurrency = 'USD';
+    const ordinalNames = ['الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+
+    window.onload = () => {
+      if (currentPin.length === 4) unlockWithPin(currentPin);
+    };
+
+    function pressPin(num) {
+      if (enteredPin.length < 4) {
+        enteredPin += num;
+        updatePinDots();
+        if (enteredPin.length === 4) setTimeout(() => unlockWithPin(enteredPin), 150);
+      }
+    }
+    function backspacePin() { enteredPin = enteredPin.slice(0, -1); updatePinDots(); }
+    function clearPin() { enteredPin = ''; updatePinDots(); }
+    function updatePinDots() {
+      document.querySelectorAll('#pin-dots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < enteredPin.length));
+    }
+
+    async function unlockWithPin(pin) {
+      currentPin = pin;
+      localStorage.setItem('kadra_active_pin', pin);
+      document.getElementById('pin-screen').style.display = 'none';
+      document.getElementById('account-badge').innerText = 'رمز: ' + pin;
+      document.getElementById('settings-pin-display').innerText = pin;
+      await loadAccountData();
+    }
+
+    function switchAccount() {
+      enteredPin = '';
+      updatePinDots();
+      document.getElementById('pin-screen').style.display = 'flex';
+    }
+
+    async function loadAccountData() {
+      document.getElementById('sync-status-text').innerText = 'جاري جلب البيانات...';
+      const localRaw = localStorage.getItem('kadra_data_' + currentPin);
+      appData = localRaw ? JSON.parse(localRaw) : { cars: [], updatedAt: 0 };
+      renderAll();
+
+      try {
+        const res = await fetch(`${CLOUD_BASE}/kadra_${currentPin}`, { cache: 'no-store' });
+        if (res.ok) {
+          const cloudData = await res.json();
+          if (cloudData && Array.isArray(cloudData.cars)) {
+            if ((cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
+              appData = cloudData;
+              localStorage.setItem('kadra_data_' + currentPin, JSON.stringify(appData));
+              renderAll();
+            } else {
+              await syncToCloud();
+            }
+          }
+        } else if (appData.cars.length > 0) {
+          await syncToCloud();
+        }
+        document.getElementById('sync-status-text').innerText = 'متزامن تلقائياً عبر الأجهزة ✓';
+      } catch (e) {
+        document.getElementById('sync-status-text').innerText = 'وضع غير متصل (محلي)';
+      }
+    }
+
+    async function manualRefresh() {
+      await loadAccountData();
+    }
+
+    async function saveData() {
+      appData.updatedAt = Date.now();
+      localStorage.setItem('kadra_data_' + currentPin, JSON.stringify(appData));
+      renderAll();
+      await syncToCloud();
+    }
+
+    async function syncToCloud() {
+      if (!currentPin) return;
+      document.getElementById('sync-status-text').innerText = 'جاري الحفظ والمزامنة...';
+      try {
+        const res = await fetch(`${CLOUD_BASE}/kadra_${currentPin}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appData)
+        });
+        if (res.ok) {
+          document.getElementById('sync-status-text').innerText = 'متزامن تلقائياً عبر الأجهزة ✓';
+        }
+      } catch (e) {
+        document.getElementById('sync-status-text').innerText = 'محفوظ على الجهاز (بانتظار الإنترنت)';
+      }
+    }
+
+    function switchTab(tab) {
+      ['tab-cars', 'tab-car-detail', 'tab-profits', 'tab-settings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      if (document.getElementById('nav-' + tab)) document.getElementById('nav-' + tab).classList.add('active');
+      renderAll();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function addCar() {
+      const name = document.getElementById('car-name').value.trim();
+      if (!name) return alert('أدخل اسم السيارة');
+      appData.cars.push({
+        id: Date.now().toString(),
+        name,
+        plate: document.getElementById('car-plate').value.trim() || 'بدون لوحة',
+        year: document.getElementById('car-year').value.trim() || '2026',
+        status: 'avail',
+        rentals: [],
+        expenses: []
+      });
+      document.getElementById('car-name').value = '';
+      document.getElementById('car-plate').value = '';
+      document.getElementById('car-year').value = '';
+      closeModal('modal-add-car');
+      saveData();
+    }
+
+    function setCarFilter(f, el) {
+      carFilter = f;
+      document.querySelectorAll('#tab-cars .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      renderCars();
+    }
+
+    function openCarDetail(id) {
+      currentCarId = id;
+      rentalFilter = 'all';
+      document.getElementById('rent-filter-all').classList.add('active');
+      document.getElementById('rent-filter-open').classList.remove('active');
+      switchTab('car-detail');
+    }
+
+    function changeCarStatus(status) {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      if (car) { car.status = status; saveData(); }
+    }
+
+    function deleteCurrentCar() {
+      if (!confirm('حذف السيارة؟')) return;
+      appData.cars = appData.cars.filter(c => c.id !== currentCarId);
+      switchTab('cars');
+      saveData();
+    }
+
+    function openRentModal() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('rent-tenant').value = '';
+      document.getElementById('rent-start').value = today;
+      document.getElementById('rent-end').value = today;
+      document.getElementById('rent-end').disabled = false;
+      isOpenTime = false;
+      document.getElementById('btn-open-time').classList.remove('active');
+      document.getElementById('duration-text').innerText = 'مدة الإيجار: 1 يوم';
+      document.querySelector('.payment-input').value = '';
+      document.getElementById('extra-payments-container').innerHTML = '';
+      document.getElementById('rent-total').value = '';
+      openModal('modal-rent');
+    }
+
+    function toggleOpenTime() {
+      isOpenTime = !isOpenTime;
+      document.getElementById('btn-open-time').classList.toggle('active', isOpenTime);
+      document.getElementById('rent-end').disabled = isOpenTime;
+      if (isOpenTime) {
+        document.getElementById('duration-text').innerText = 'مدة الإيجار: وقت مفتوح';
+      } else {
+        calcDuration();
+      }
+    }
+
+    function calcDuration() {
+      if (isOpenTime) return;
+      const diff = Math.max(1, Math.round((new Date(document.getElementById('rent-end').value) - new Date(document.getElementById('rent-start').value)) / 86400000));
+      document.getElementById('duration-text').innerText = `مدة الإيجار: ${diff} يوم`;
+    }
+
+    function addPaymentField() {
+      const container = document.getElementById('extra-payments-container');
+      const labelName = ordinalNames[container.children.length] || `رقم ${container.children.length + 2}`;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'form-group';
+      wrapper.style.marginTop = '8px';
+      wrapper.innerHTML = `
+        <label class="form-label">دفعة ${labelName}</label>
+        <div class="payment-row">
+          <input type="number" class="form-control payment-input" placeholder="0" oninput="sumPayments()">
+          <button type="button" class="btn-minus" onclick="this.closest('.form-group').remove(); sumPayments();">−</button>
+        </div>
+      `;
+      container.appendChild(wrapper);
+    }
+
+    function sumPayments() {
+      let sum = 0;
+      document.querySelectorAll('.payment-input').forEach(inp => sum += parseFloat(inp.value) || 0);
+      document.getElementById('rent-total').value = sum > 0 ? sum : '';
+    }
+
+    function setRentCurrency(c) {
+      rentCurrency = c;
+      document.getElementById('curr-usd').classList.toggle('active', c === 'USD');
+      document.getElementById('curr-syp').classList.toggle('active', c === 'SYP');
+    }
+
+    function confirmRental() {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      const tenant = document.getElementById('rent-tenant').value.trim();
+      const total = parseFloat(document.getElementById('rent-total').value) || 0;
+      if (!car || !tenant) return alert('أدخل اسم المستأجر');
+
+      const payments = [];
+      document.querySelectorAll('.payment-input').forEach(inp => {
+        const v = parseFloat(inp.value) || 0;
+        if (v > 0) payments.push(v);
+      });
+
+      car.rentals.unshift({
+        id: Date.now().toString(),
+        tenant,
+        startDate: document.getElementById('rent-start').value,
+        endDate: isOpenTime ? '' : document.getElementById('rent-end').value,
+        isOpenTime,
+        payments,
+        total,
+        currency: rentCurrency
+      });
+      car.status = 'rented';
+      closeModal('modal-rent');
+      saveData();
+    }
+
+    function setRentalFilter(f) {
+      rentalFilter = f;
+      document.getElementById('rent-filter-all').classList.toggle('active', f === 'all');
+      document.getElementById('rent-filter-open').classList.toggle('active', f === 'open');
+      renderCarDetail();
+    }
+
+    function switchDetailSubtab(sub) {
+      document.getElementById('subtab-rentals-btn').classList.toggle('active', sub === 'rentals');
+      document.getElementById('subtab-expenses-btn').classList.toggle('active', sub === 'expenses');
+      document.getElementById('detail-rentals-section').classList.toggle('hidden', sub !== 'rentals');
+      document.getElementById('detail-expenses-section').classList.toggle('hidden', sub !== 'expenses');
+    }
+
+    function setExpCurrency(c) {
+      expCurrency = c;
+      document.getElementById('exp-curr-usd').classList.toggle('active', c === 'USD');
+      document.getElementById('exp-curr-syp').classList.toggle('active', c === 'SYP');
+    }
+
+    function addExpense() {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+      if (!car || !title || amount <= 0) return alert('أدخل البيان والمبلغ');
+      car.expenses.unshift({ id: Date.now().toString(), title, amount, currency: expCurrency, date: new Date().toISOString().split('T')[0] });
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      closeModal('modal-add-expense');
+      saveData();
+    }
+
+    function renderAll() { renderCars(); if (currentCarId) renderCarDetail(); renderTotals(); }
+
+    function renderCars() {
+      const q = document.getElementById('car-search').value.toLowerCase();
+      const list = document.getElementById('cars-list');
+      list.innerHTML = '';
+      document.getElementById('stat-total').innerText = appData.cars.length;
+      document.getElementById('stat-rented').innerText = appData.cars.filter(c => c.status === 'rented').length;
+      document.getElementById('stat-avail').innerText = appData.cars.filter(c => c.status === 'avail').length;
+
+      appData.cars
+        .filter(c => (c.name.toLowerCase().includes(q) || c.plate.toLowerCase().includes(q)) && (carFilter === 'all' || c.status === carFilter))
+        .forEach(car => {
+          const badge = car.status === 'rented' ? `<span class="badge badge-rented">● مؤجرة</span>`
+            : car.status === 'maint' ? `<span class="badge badge-maint">● صيانة</span>`
+            : `<span class="badge badge-avail">● متاحة</span>`;
+          const openTag = (car.status === 'rented' && car.rentals.some(r => r.isOpenTime)) ? `<span class="badge badge-open">⏳ وقت مفتوح</span>` : '';
+          list.innerHTML += `
+            <div class="car-card" onclick="openCarDetail('${car.id}')">
+              <div class="car-info"><div class="car-thumb">🚘</div><div><div class="car-title">${car.name}</div><div class="car-meta">${car.plate} • ${car.year}</div></div></div>
+              <div>${badge}${openTag}</div>
+            </div>`;
+        });
+    }
+
+    function renderCarDetail() {
+      const car = appData.cars.find(c => c.id === currentCarId);
+      if (!car) return;
+      document.getElementById('det-car-name').innerText = car.name;
+      document.getElementById('det-car-meta').innerText = `${car.plate} • ${car.year}`;
+      document.getElementById('det-car-badge').innerHTML = car.status === 'rented' ? `<span class="badge badge-rented">● مؤجرة</span>`
+        : car.status === 'maint' ? `<span class="badge badge-maint">● صيانة</span>` : `<span class="badge badge-avail">● متاحة</span>`;
+      document.getElementById('cnt-rentals').innerText = car.rentals.length;
+      document.getElementById('cnt-expenses').innerText = car.expenses.length;
+
+      const rList = document.getElementById('rentals-list');
+      rList.innerHTML = '';
+      const list = rentalFilter === 'open' ? car.rentals.filter(r => r.isOpenTime) : car.rentals;
+      list.forEach(r => {
+        const sym = r.currency === 'USD' ? '$' : 'ل.س ';
+        const timeTxt = r.isOpenTime ? `<span class="badge badge-open">⏳ وقت مفتوح (${r.startDate})</span>` : `<span style="font-size:12px; color:var(--text-muted);">${r.startDate} ← ${r.endDate}</span>`;
+        const payTxt = (r.payments && r.payments.length > 1) ? `<div style="font-size:11px; color:var(--text-muted);">الدفعات: ${r.payments.join(' + ')}</div>` : '';
+        rList.innerHTML += `<div class="record-card"><div style="display:flex; justify-content:space-between;"><strong>${r.tenant}</strong><strong style="color:var(--green-text); direction:ltr;">${sym}${r.total}</strong></div><div>${timeTxt}</div>${payTxt}</div>`;
+      });
+
+      const eList = document.getElementById('expenses-list');
+      eList.innerHTML = '';
+      car.expenses.forEach(e => {
+        const sym = e.currency === 'USD' ? '$' : 'ل.س ';
+        eList.innerHTML += `<div class="record-card" style="display:flex; justify-content:space-between;"><div><strong>${e.title}</strong><div style="font-size:11px; color:var(--text-muted);">${e.date}</div></div><strong style="color:var(--red-text); direction:ltr;">${sym}${e.amount}</strong></div>`;
+      });
+    }
+
+    function renderTotals() {
+      let incUsd = 0, incSyp = 0, expUsd = 0, expSyp = 0;
+      appData.cars.forEach(car => {
+        car.rentals.forEach(r => r.currency === 'USD' ? incUsd += r.total : incSyp += r.total);
+        car.expenses.forEach(e => e.currency === 'USD' ? expUsd += e.amount : expSyp += e.amount);
+      });
+      ['home', 'tot'].forEach(p => {
+        document.getElementById(p + '-inc-usd').innerText = '$' + incUsd;
+        document.getElementById(p + '-inc-syp').innerText = incSyp + ' ل.س';
+        document.getElementById(p + '-exp-usd').innerText = '$' + expUsd;
+        document.getElementById(p + '-exp-syp').innerText = expSyp + ' ل.س';
+        document.getElementById(p + '-net-usd').innerText = '$' + (incUsd - expUsd);
+        document.getElementById(p + '-net-syp').innerText = (incSyp - expSyp) + ' ل.س';
+      });
+    }
+  </script>
+</body>
+</html>
